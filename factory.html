@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f0f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PWA Factory</title>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --surface3: #0d1117;
+    --accent: #7c3aed;
+    --accent-light: #a78bfa;
+    --accent-glow: #7c3aed33;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --text3: #475569;
+    --border: #ffffff0f;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+  /* Layout */
+  .app { display: grid; grid-template-columns: 420px 1fr; height: 100vh; overflow: hidden; }
+  @media (max-width: 800px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 24px 20px;
+    gap: 20px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), #2563eb);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .logo h1 { font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
+  .logo p { font-size: 12px; color: var(--text3); margin-top: 1px; }
+
+  /* Section */
+  .section { display: flex; flex-direction: column; gap: 8px; }
+  .section-label {
+    font-size: 11px; font-weight: 700; color: var(--text3);
+    text-transform: uppercase; letter-spacing: .7px;
+  }
+
+  /* Inputs */
+  textarea, input[type="text"], input[type="password"], select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 12px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  textarea::placeholder, input::placeholder { color: var(--text3); }
+  textarea { resize: none; min-height: 120px; line-height: 1.6; }
+  select option { background: var(--surface2); }
+
+  /* Category chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    background: var(--surface2); border: 1px solid var(--border);
+    cursor: pointer; transition: all .15s; color: var(--text2);
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent-light); }
+  .chip.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent-light); }
+
+  /* Buttons */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 20px; border-radius: 10px; border: none;
+    font-family: inherit; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: all .15s; letter-spacing: .2px;
+  }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+  .btn-primary:not(:disabled):hover { background: #6d28d9; }
+  .btn-primary:not(:disabled):active { transform: scale(.98); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border); width: 100%;
+  }
+  .btn-secondary:not(:disabled):hover { border-color: var(--accent); color: var(--accent-light); }
+  .btn-green { background: #064e3b; color: var(--green); border: 1px solid #34d39933; width: 100%; }
+  .btn-green:not(:disabled):hover { background: #065f46; }
+
+  /* API key row */
+  .key-row { display: flex; gap: 8px; align-items: center; }
+  .key-row input { flex: 1; font-family: monospace; font-size: 13px; }
+  .key-status { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+  .key-status.ok { background: #064e3b; color: var(--green); }
+  .key-status.missing { background: #450a0a; color: var(--red); }
+
+  /* Progress */
+  .progress-bar {
+    height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden;
+    display: none;
+  }
+  .progress-bar.active { display: block; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-light));
+    border-radius: 2px; transition: width .3s;
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer {
+    0% { opacity: 1; } 50% { opacity: .6; } 100% { opacity: 1; }
+  }
+
+  /* Status line */
+  .status-line {
+    font-size: 12px; color: var(--text3); min-height: 18px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  }
+  .status-dot.idle { background: var(--text3); }
+  .status-dot.working { background: var(--amber); animation: pulse 1s infinite; }
+  .status-dot.done { background: var(--green); }
+  .status-dot.error { background: var(--red); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+  /* Preview pane */
+  .preview-pane {
+    background: var(--surface3);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .preview-toolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 10px;
+    flex-shrink: 0;
+  }
+  .preview-toolbar .title {
+    font-size: 13px; font-weight: 600; color: var(--text2); flex: 1;
+  }
+  .preview-toolbar .actions { display: flex; gap: 8px; }
+  .toolbar-btn {
+    padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text2);
+    cursor: pointer; transition: all .15s;
+  }
+  .toolbar-btn:hover { border-color: var(--accent); color: var(--accent-light); }
+  .toolbar-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .toolbar-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent-light); }
+
+  .preview-frame {
+    flex: 1; border: none; background: #fff;
+    display: none;
+  }
+  .preview-frame.visible { display: block; }
+
+  .preview-empty {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px; padding: 40px; text-align: center;
+    color: var(--text3);
+  }
+  .preview-empty.hidden { display: none; }
+  .preview-empty .big-icon { font-size: 64px; opacity: .4; }
+  .preview-empty h2 { font-size: 20px; font-weight: 700; color: var(--text2); }
+  .preview-empty p { font-size: 14px; line-height: 1.6; max-width: 360px; }
+
+  /* Code view */
+  .code-view {
+    flex: 1; overflow: auto; display: none;
+    background: var(--surface3);
+  }
+  .code-view.visible { display: block; }
+  .code-view pre {
+    padding: 20px; font-family: "Fira Code", "Cascadia Code", "SF Mono", monospace;
+    font-size: 12px; line-height: 1.7; color: #e2e8f0; white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* Examples in sidebar */
+  .example-list { display: flex; flex-direction: column; gap: 6px; }
+  .example-btn {
+    padding: 10px 12px; border-radius: 9px; background: var(--surface2);
+    border: 1px solid var(--border); cursor: pointer; transition: all .15s;
+    text-align: left;
+  }
+  .example-btn:hover { border-color: var(--accent); }
+  .example-btn .ex-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .example-btn .ex-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* Provider toggle */
+  .provider-row { display: flex; gap: 6px; }
+  .provider-btn {
+    flex: 1; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text2);
+    cursor: pointer; transition: all .15s; text-align: center;
+  }
+  .provider-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent-light); }
+
+  .divider { height: 1px; background: var(--border); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <h1>PWA Factory</h1>
+        <p>Prompt → installable offline app</p>
+      </div>
+    </div>
+
+    <!-- API Key -->
+    <div class="section">
+      <div class="section-label">AI Provider</div>
+      <div class="provider-row">
+        <button class="provider-btn active" onclick="setProvider('anthropic')" id="btn-anthropic">Claude</button>
+        <button class="provider-btn" onclick="setProvider('openai')" id="btn-openai">OpenAI</button>
+      </div>
+      <div class="key-row">
+        <input type="password" id="api-key" placeholder="Paste your API key…" oninput="saveKey()">
+        <span class="key-status missing" id="key-status">No key</span>
+      </div>
+      <div style="font-size:11px;color:var(--text3)">Key stored in browser only. Never sent anywhere except the AI provider.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Prompt -->
+    <div class="section">
+      <div class="section-label">Describe your app</div>
+      <textarea id="prompt" placeholder="e.g. A daily meditation tracker where I can log how many minutes I meditated, see a streak, and jot a quick reflection. Dark theme, mobile-first." rows="5"></textarea>
+    </div>
+
+    <!-- Category -->
+    <div class="section">
+      <div class="section-label">Category</div>
+      <div class="chips" id="chips">
+        <div class="chip active" data-cat="tracker">📊 Tracker</div>
+        <div class="chip" data-cat="habit">🔥 Habit</div>
+        <div class="chip" data-cat="calculator">🔢 Calculator</div>
+        <div class="chip" data-cat="checklist">✅ Checklist</div>
+        <div class="chip" data-cat="journal">📓 Journal</div>
+        <div class="chip" data-cat="timer">⏱ Timer</div>
+        <div class="chip" data-cat="reference">📖 Reference</div>
+        <div class="chip" data-cat="planner">📅 Planner</div>
+      </div>
+    </div>
+
+    <!-- Generate -->
+    <div class="section">
+      <div class="progress-bar" id="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="status-line">
+        <div class="status-dot idle" id="status-dot"></div>
+        <span id="status-text">Ready to generate</span>
+      </div>
+      <button class="btn btn-primary" id="gen-btn" onclick="generate()">
+        <span>⚡</span> Generate PWA
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Examples -->
+    <div class="section">
+      <div class="section-label">Try an example</div>
+      <div class="example-list">
+        <button class="example-btn" onclick="loadExample('conditioning')">
+          <div class="ex-title">🧘 Daily Conditioning</div>
+          <div class="ex-desc">Meditation + positive conditioning tracker with streak</div>
+        </button>
+        <button class="example-btn" onclick="loadExample('water')">
+          <div class="ex-title">💧 Water Intake</div>
+          <div class="ex-desc">Log glasses of water, daily goal, weekly chart</div>
+        </button>
+        <button class="example-btn" onclick="loadExample('gratitude')">
+          <div class="ex-title">🌟 Gratitude Journal</div>
+          <div class="ex-desc">3 things daily, streak, searchable history</div>
+        </button>
+        <button class="example-btn" onclick="loadExample('expense')">
+          <div class="ex-title">💸 Quick Expense Log</div>
+          <div class="ex-desc">Tap to log expenses by category, monthly totals</div>
+        </button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Preview pane -->
+  <main class="preview-pane">
+    <div class="preview-toolbar">
+      <span class="title" id="preview-title">Preview</span>
+      <div class="actions">
+        <button class="toolbar-btn active" id="btn-preview" onclick="showTab('preview')" disabled>Preview</button>
+        <button class="toolbar-btn" id="btn-code" onclick="showTab('code')" disabled>Code</button>
+        <button class="toolbar-btn" id="btn-download" onclick="downloadApp()" disabled>⬇ Download</button>
+      </div>
+    </div>
+
+    <div class="preview-empty" id="preview-empty">
+      <div class="big-icon">⚡</div>
+      <h2>Your app will appear here</h2>
+      <p>Describe what you want in the sidebar, pick a category, and hit <strong>Generate PWA</strong>. The result runs live in this frame and you can download it as a single HTML file.</p>
+    </div>
+
+    <iframe class="preview-frame" id="preview-frame" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+    <div class="code-view" id="code-view"><pre id="code-content"></pre></div>
+  </main>
+
+</div>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────────────────
+let state = {
+  provider: 'anthropic',
+  generatedHTML: null,
+  generating: false,
+};
+
+const EXAMPLES = {
+  conditioning: {
+    prompt: `A daily mental conditioning app with two sections: a bilateral safe-place meditation guide (step-by-step instructions, timer option) and a positive conditioning log where I write 3 good things that happened today and 1 thing I'm looking forward to. Show a streak of consecutive days completed. Dark theme, mobile-first, calm and focused feel.`,
+    cat: 'habit',
+  },
+  water: {
+    prompt: `A water intake tracker. I can tap a "+" button to log a glass of water. Shows today's count vs a goal (default 8 glasses). Shows a simple 7-day bar chart of daily totals. Reset happens automatically at midnight. Clean, minimal, mobile-first.`,
+    cat: 'tracker',
+  },
+  gratitude: {
+    prompt: `A daily gratitude journal. Each day I write 3 things I'm grateful for. Show a current streak, a calendar view of days completed, and a searchable history of past entries. Warm, calm design. Mobile-first.`,
+    cat: 'journal',
+  },
+  expense: {
+    prompt: `A quick personal expense logger. I can tap a category (food, transport, shopping, bills, other), enter an amount and optional note, and log it. Show today's total and this month's total by category as a simple bar. No accounts, no cloud, everything stored on-device. Fast and minimal.`,
+    cat: 'calculator',
+  },
+};
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const savedKey = localStorage.getItem('pwa_factory_key') || '';
+  const savedProvider = localStorage.getItem('pwa_factory_provider') || 'anthropic';
+  document.getElementById('api-key').value = savedKey;
+  setProvider(savedProvider, false);
+  updateKeyStatus();
+
+  // Chip clicks
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+});
+
+function setProvider(p, save = true) {
+  state.provider = p;
+  document.getElementById('btn-anthropic').classList.toggle('active', p === 'anthropic');
+  document.getElementById('btn-openai').classList.toggle('active', p === 'openai');
+  if (save) {
+    localStorage.setItem('pwa_factory_provider', p);
+    updateKeyStatus();
+  }
+}
+
+function saveKey() {
+  const key = document.getElementById('api-key').value.trim();
+  localStorage.setItem('pwa_factory_key', key);
+  updateKeyStatus();
+}
+
+function updateKeyStatus() {
+  const key = document.getElementById('api-key').value.trim();
+  const el = document.getElementById('key-status');
+  if (key) {
+    el.textContent = '✓ Key set';
+    el.className = 'key-status ok';
+  } else {
+    el.textContent = 'No key';
+    el.className = 'key-status missing';
+  }
+}
+
+function loadExample(id) {
+  const ex = EXAMPLES[id];
+  if (!ex) return;
+  document.getElementById('prompt').value = ex.prompt;
+  document.querySelectorAll('.chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.cat === ex.cat);
+  });
+}
+
+// ─── Generate ────────────────────────────────────────────────────────────────
+async function generate() {
+  if (state.generating) return;
+
+  const key = document.getElementById('api-key').value.trim();
+  if (!key) { setStatus('error', 'Add an API key first'); return; }
+
+  const prompt = document.getElementById('prompt').value.trim();
+  if (!prompt) { setStatus('error', 'Describe your app first'); return; }
+
+  const category = document.querySelector('.chip.active')?.dataset.cat || 'tracker';
+
+  state.generating = true;
+  document.getElementById('gen-btn').disabled = true;
+  setStatus('working', 'Building your app…');
+  showProgressBar(true);
+  animateProgress();
+
+  try {
+    const systemPrompt = buildSystemPrompt(category);
+    const userMessage = `Build this PWA: ${prompt}`;
+
+    let html;
+    if (state.provider === 'anthropic') {
+      html = await callClaude(key, systemPrompt, userMessage);
+    } else {
+      html = await callOpenAI(key, systemPrompt, userMessage);
+    }
+
+    if (!html || !html.includes('<!DOCTYPE html')) {
+      throw new Error('Generated output does not look like valid HTML');
+    }
+
+    state.generatedHTML = html;
+    renderPreview(html, prompt);
+    setStatus('done', 'App generated — preview is live');
+    document.getElementById('preview-title').textContent = prompt.slice(0, 50) + (prompt.length > 50 ? '…' : '');
+
+  } catch (err) {
+    setStatus('error', err.message || 'Generation failed');
+    console.error(err);
+  } finally {
+    state.generating = false;
+    document.getElementById('gen-btn').disabled = false;
+    showProgressBar(false);
+  }
+}
+
+function buildSystemPrompt(category) {
+  return `You are an expert PWA developer. Generate a complete, single-file HTML progressive web app.
+
+RULES (strict):
+- Output ONLY the complete HTML file. No markdown, no explanation, no code blocks.
+- Start with <!DOCTYPE html> and end with </html>
+- Self-contained: ALL CSS and JS must be inline. Zero external scripts, fonts, or stylesheets.
+- Offline-capable: use inline service worker registration with a cache-first strategy for the page itself.
+- PWA manifest: embed as a data URI in a <link rel="manifest"> tag.
+- Local storage: use localStorage or IndexedDB for all data. No backend calls.
+- Mobile-first: responsive, touch-friendly, min tap target 44px.
+- Design: modern dark UI (#0f0f1a background), clean typography, smooth interactions.
+- Category: ${category}
+- Quality: production-quality code, real functionality, polished UI. Not a demo/stub.
+- Performance: fast, smooth 60fps animations. No jank.
+- Include an install prompt helper that shows iOS "Add to Home Screen" instructions and handles the beforeinstallprompt event for Android.
+
+The generated app must feel like a real app someone would use daily.`;
+}
+
+async function callClaude(key, system, user) {
+  setStatus('working', 'Calling Claude API…');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 8192,
+      system,
+      messages: [{ role: 'user', content: user }],
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`Claude API error ${res.status}: ${err?.error?.message || res.statusText}`);
+  }
+
+  const data = await res.json();
+  return data?.content?.[0]?.text || '';
+}
+
+async function callOpenAI(key, system, user) {
+  setStatus('working', 'Calling OpenAI API…');
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${key}`,
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o',
+      max_tokens: 8192,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`OpenAI API error ${res.status}: ${err?.error?.message || res.statusText}`);
+  }
+
+  const data = await res.json();
+  return data?.choices?.[0]?.message?.content || '';
+}
+
+// ─── Preview / Code ──────────────────────────────────────────────────────────
+function renderPreview(html, label) {
+  const frame = document.getElementById('preview-frame');
+  document.getElementById('preview-empty').classList.add('hidden');
+  frame.classList.add('visible');
+  frame.srcdoc = html;
+
+  document.getElementById('code-content').textContent = html;
+  document.getElementById('btn-preview').disabled = false;
+  document.getElementById('btn-code').disabled = false;
+  document.getElementById('btn-download').disabled = false;
+  showTab('preview');
+}
+
+function showTab(tab) {
+  const isPreview = tab === 'preview';
+  document.getElementById('preview-frame').classList.toggle('visible', isPreview && !!state.generatedHTML);
+  document.getElementById('code-view').classList.toggle('visible', !isPreview && !!state.generatedHTML);
+  document.getElementById('btn-preview').classList.toggle('active', isPreview);
+  document.getElementById('btn-code').classList.toggle('active', !isPreview);
+}
+
+function downloadApp() {
+  if (!state.generatedHTML) return;
+  const name = (document.getElementById('prompt').value.slice(0, 30) || 'pwa-app')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const blob = new Blob([state.generatedHTML], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${name}.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ─── UI helpers ──────────────────────────────────────────────────────────────
+function setStatus(type, msg) {
+  const dot = document.getElementById('status-dot');
+  dot.className = `status-dot ${type}`;
+  document.getElementById('status-text').textContent = msg;
+}
+
+function showProgressBar(show) {
+  document.getElementById('progress-bar').classList.toggle('active', show);
+  if (!show) document.getElementById('progress-fill').style.width = '0%';
+}
+
+let progressInterval = null;
+function animateProgress() {
+  let w = 0;
+  if (progressInterval) clearInterval(progressInterval);
+  progressInterval = setInterval(() => {
+    w = Math.min(w + (Math.random() * 3), 90);
+    document.getElementById('progress-fill').style.width = w + '%';
+    if (w >= 90) clearInterval(progressInterval);
+  }, 200);
+}
+</script>
+</body>
+</html>
